@@ -33,7 +33,10 @@ def load_schema(name: str) -> Draft202012Validator:
 def check_schema(validator: Draft202012Validator, data: object, where: str, problems: list[str]) -> None:
     for err in sorted(validator.iter_errors(data), key=lambda e: list(e.path)):
         path = "/".join(str(p) for p in err.path) or "(root)"
-        problems.append(f"{where}: {path}: {err.message}")
+        message = err.message
+        if err.validator == "not" and err.instance == "lua":
+            message = "type: lua is refused by checks schema 1.1.0 (use a typed criterion such as machine_share; 1.0.0 still accepts lua)"
+        problems.append(f"{where}: {path}: {message}")
 
 
 def library_versions() -> set[str]:
@@ -67,8 +70,8 @@ def load_yaml(path: Path, where: str, problems: list[str]) -> object | None:
     """Parse a YAML artifact; a parse error or an empty file is a problem, not a crash."""
     try:
         data = yaml.safe_load(path.read_text())
-    except yaml.YAMLError as exc:
-        problems.append(f"{where}: not valid YAML ({exc})")
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        problems.append(f"{where}: cannot be read as YAML ({exc})")
         return None
     if data is None:
         problems.append(f"{where}: empty file")
@@ -149,7 +152,12 @@ def validate_repo() -> list[str]:
                 continue
             where = str(bp.relative_to(ROOT))
             if bp.suffix in (".txt", ".blueprint"):
-                check_blueprint_string(bp.read_text(), where, problems)
+                try:
+                    text = bp.read_text()
+                except (OSError, UnicodeDecodeError) as exc:
+                    problems.append(f"{where}: not a valid blueprint string ({exc})")
+                    continue
+                check_blueprint_string(text, where, problems)
             elif bp.suffix == ".yaml":
                 placement = load_yaml(bp, where, problems)
                 if placement is None:

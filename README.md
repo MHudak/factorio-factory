@@ -30,7 +30,7 @@ factories/<name>/        one live factory = one game world
   plans/                 roadmap and design docs
   blueprints/            desired-state builds: placement files (*.yaml: blueprint string,
                          position, direction) and bare blueprint strings (*.txt, *.blueprint)
-  scripts/               scripts (*.yaml): step lists of game-action commands, run by `fclaude execute`
+  scripts/               scripts (*.yaml): step lists of game-action commands, run by fclaude execute
   regions.yaml           who owns which part of the map
   checks/                acceptance checks (milestones, per-build throughput)
 library/                 shared blueprints and checks, versioned; factories pin a version
