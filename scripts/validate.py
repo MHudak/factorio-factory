@@ -34,8 +34,8 @@ def check_schema(validator: Draft202012Validator, data: object, where: str, prob
     for err in sorted(validator.iter_errors(data), key=lambda e: list(e.path)):
         path = "/".join(str(p) for p in err.path) or "(root)"
         message = err.message
-        if err.validator == "not" and err.instance == "lua":
-            message = "type: lua is refused by checks schema 1.1.0 (use a typed criterion such as machine_share; 1.0.0 still accepts lua)"
+        if err.validator == "not" and err.instance == "lua" and err.validator_value == {"const": "lua"}:
+            message = "lua is refused by checks schema 1.1.0 (use a typed criterion such as machine_share; 1.0.0 still accepts lua)"
         problems.append(f"{where}: {path}: {message}")
 
 
