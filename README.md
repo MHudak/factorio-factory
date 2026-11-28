@@ -28,7 +28,9 @@ Design: [docs/architecture.md](docs/architecture.md). Contributor workflow: [doc
 factories/<name>/        one live factory = one game world
   factory.yaml           goal, seed, map, mode, team and models, time model, library pin, snapshot repo
   plans/                 roadmap and design docs
-  blueprints/            desired-state builds
+  blueprints/            desired-state builds: placement files (*.yaml: blueprint string,
+                         position, direction) and bare blueprint strings (*.txt, *.blueprint)
+  scripts/               scripts (*.yaml): step lists of game-action commands, run by `fclaude execute`
   regions.yaml           who owns which part of the map
   checks/                acceptance checks (milestones, per-build throughput)
 library/                 shared blueprints and checks, versioned; factories pin a version
@@ -36,6 +38,12 @@ schemas/                 JSON Schemas for every file above and for snapshots
 templates/snapshot-repo/ template for a factory's snapshot repo (protection + signature audit)
 scripts/                 validation and setup helpers
 ```
+
+A run's artifacts are the files under one factory's `scripts/` and `blueprints/`
+(`schemas/script.schema.json`, `schemas/blueprint-placement.schema.json`). A Progeny story's
+checks list the acceptance criteria they check in `acceptance_criteria` (`AC-1`, `AC-2`, ...).
+A Progeny repo config's acceptance-test path lies in one factory's `checks/`, so each factory
+has its own config.
 
 ## Factories
 
