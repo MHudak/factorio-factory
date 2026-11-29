@@ -63,3 +63,4 @@ checks:
       - type: machine_share
         items: [automation-science-pack, logistic-science-pack, military-science-pack, chemical-science-pack, production-science-pack, utility-science-pack]
         min: 0.9
+        window: ten_minutes
