@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MHudak/factorio-factory/schemas/blueprint-placement.schema.json",
+  "title": "Blueprint placement (factories/<name>/blueprints/*.yaml)",
+  "description": "A blueprint string with the position and direction it is built at; placed with place_blueprint (factorio-claude contract v1, fclaude blueprint place). scripts/validate.py also checks that blueprint decodes as a blueprint or blueprint book.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "blueprint", "position", "direction"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "blueprint": {"type": "string", "minLength": 1, "description": "blueprint string: version byte '0' + base64(zlib(json))"},
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {"x": {"type": "number"}, "y": {"type": "number"}}
+    },
+    "direction": {
+      "description": "the blueprint's build direction: a cardinal name, or its Factorio 2.x defines.direction value",
+      "oneOf": [
+        {"enum": ["north", "east", "south", "west"]},
+        {"enum": [0, 4, 8, 12]}
+      ]
+    }
+  }
+}

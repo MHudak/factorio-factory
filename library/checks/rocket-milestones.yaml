@@ -1,6 +1,6 @@
 # Milestones toward launching a rocket (vanilla 2.1, no Space Age). Mirrors factorio-claude's
 # goals/launch-rocket.toml stages, written as typed criteria where possible.
-schema_version: "1.0.0"
+schema_version: "1.1.0"
 checks:
   - id: burner-mining
     title: "Burner phase: 4+ burner drills and 15+ iron plates/min"
@@ -60,7 +60,7 @@ checks:
   - id: automation-ratio
     title: "Science is machine-made, not hand-crafted (pilot finding: hand-feeding was the ceiling)"
     criteria:
-      - type: lua
-        check: |
-          -- share of science packs made by assemblers vs. hand-crafted (needs factorio-claude stats split)
-          return {done = false, score = 0, detail = "pending: requires machine vs hand production split"}
+      - type: machine_share
+        items: [automation-science-pack, logistic-science-pack, military-science-pack, chemical-science-pack, production-science-pack, utility-science-pack]
+        min: 0.9
+        window: ten_minutes

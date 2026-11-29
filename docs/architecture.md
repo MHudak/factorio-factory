@@ -56,8 +56,8 @@ team comparisons, run each factory in its own repo, or give the workspace a spar
 | Requirements | Goal epic → milestone stories | Staff lead (agent), approved by a human |
 | Triage | Story → tasks with regions and checks | Lead |
 | Design | Site selection and a blueprint, validated in the creative sandbox (throughput, footprint, tileability) | Designer |
-| Implementation | The blueprint and plan changes in this repo | Designer or builder |
-| Verification | Schema validation, sandbox checks, scope and region containment | Deterministic, plus a reviewer |
+| Implementation | The plan changes and the run's artifacts in this repo: scripts (`factories/<name>/scripts/*.yaml`) and blueprint placement files (`factories/<name>/blueprints/*.yaml`), run in staging and then on the live game | Designer or builder |
+| Verification | Schema validation, sandbox checks, scope and region containment. A Progeny story's checks list the criteria they check in `acceptance_criteria`, and a reference `<file>#<check>` counts for AC-n only when that check lists AC-n. A Progeny repo config's acceptance-test path lies in one factory's `checks/`, so each factory has its own config | Deterministic, plus a reviewer |
 | Integration | PR merged | Maintainer (autonomy later) |
 | Deploy | Builder reconciles the live world; post-deploy checks run | Builder |
 | Monitoring | Re-checks and diagnoses; drift opens an `incident` issue | Operator |

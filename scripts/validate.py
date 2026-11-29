@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the factory repo: schemas, consistency, library pins, regions, blueprints, rules.
+"""Validate the factory repo: schemas, consistency, library pins, regions, blueprints, scripts, rules.
 
 Usage: python scripts/validate.py [--snapshot FILE ...]
 Exit code 0 when everything is valid; problems are printed one per line.
@@ -33,7 +33,10 @@ def load_schema(name: str) -> Draft202012Validator:
 def check_schema(validator: Draft202012Validator, data: object, where: str, problems: list[str]) -> None:
     for err in sorted(validator.iter_errors(data), key=lambda e: list(e.path)):
         path = "/".join(str(p) for p in err.path) or "(root)"
-        problems.append(f"{where}: {path}: {err.message}")
+        message = err.message
+        if err.validator == "not" and err.instance == "lua" and err.validator_value == {"const": "lua"}:
+            message = "lua is refused by checks schema 1.1.0 (use a typed criterion such as machine_share; 1.0.0 still accepts lua)"
+        problems.append(f"{where}: {path}: {message}")
 
 
 def library_versions() -> set[str]:
@@ -54,6 +57,28 @@ def decode_blueprint(text: str) -> dict:
     return json.loads(zlib.decompress(base64.b64decode(text[1:])))
 
 
+def check_blueprint_string(text: str, where: str, problems: list[str]) -> None:
+    try:
+        data = decode_blueprint(text)
+        if not isinstance(data, dict) or not any(k in data for k in ("blueprint", "blueprint_book")):
+            problems.append(f"{where}: decodes, but is not a blueprint or blueprint book")
+    except Exception as exc:  # noqa: BLE001 - report any decode failure
+        problems.append(f"{where}: not a valid blueprint string ({exc})")
+
+
+def load_yaml(path: Path, where: str, problems: list[str]) -> object | None:
+    """Parse a YAML artifact; a parse error or an empty file is a problem, not a crash."""
+    try:
+        data = yaml.safe_load(path.read_text())
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        problems.append(f"{where}: cannot be read as YAML ({exc})")
+        return None
+    if data is None:
+        problems.append(f"{where}: empty file")
+        return None
+    return data
+
+
 def overlaps(a: dict, b: dict) -> bool:
     return a["x1"] < b["x2"] and b["x1"] < a["x2"] and a["y1"] < b["y2"] and b["y1"] < a["y2"]
 
@@ -61,6 +86,7 @@ def overlaps(a: dict, b: dict) -> bool:
 def validate_repo() -> list[str]:
     problems: list[str] = []
     factory_v, regions_v, checks_v = load_schema("factory.schema.json"), load_schema("regions.schema.json"), load_schema("checks.schema.json")
+    placement_v, script_v = load_schema("blueprint-placement.schema.json"), load_schema("script.schema.json")
     versions = library_versions()
     library_checks = {p.stem for p in (ROOT / "library" / "checks").glob("*.yaml")}
 
@@ -122,14 +148,29 @@ def validate_repo() -> list[str]:
                     problems.append(f"{cp.relative_to(ROOT)}: check '{chk.get('id')}' names unknown region '{chk['region']}'")
 
         for bp in sorted((d / "blueprints").glob("*")):
-            if bp.name.startswith(".") or bp.suffix not in (".txt", ".blueprint"):
+            if bp.name.startswith("."):
                 continue
-            try:
-                data = decode_blueprint(bp.read_text())
-                if not any(k in data for k in ("blueprint", "blueprint_book")):
-                    problems.append(f"{bp.relative_to(ROOT)}: decodes, but is not a blueprint or blueprint book")
-            except Exception as exc:  # noqa: BLE001 - report any decode failure
-                problems.append(f"{bp.relative_to(ROOT)}: not a valid blueprint string ({exc})")
+            where = str(bp.relative_to(ROOT))
+            if bp.suffix in (".txt", ".blueprint"):
+                try:
+                    text = bp.read_text()
+                except (OSError, UnicodeDecodeError) as exc:
+                    problems.append(f"{where}: not a valid blueprint string ({exc})")
+                    continue
+                check_blueprint_string(text, where, problems)
+            elif bp.suffix == ".yaml":
+                placement = load_yaml(bp, where, problems)
+                if placement is None:
+                    continue
+                check_schema(placement_v, placement, where, problems)
+                if isinstance(placement, dict) and isinstance(placement.get("blueprint"), str) and placement["blueprint"]:
+                    check_blueprint_string(placement["blueprint"], f"{where}: blueprint", problems)
+
+        for sp in sorted((d / "scripts").glob("*.yaml")):
+            where = str(sp.relative_to(ROOT))
+            script = load_yaml(sp, where, problems)
+            if script is not None:
+                check_schema(script_v, script, where, problems)
 
     tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
     for t in tracked:
